@@ -1,152 +1,111 @@
-package com.example.taskmanagement.service;
+package com.example.taskmanagement.controller;
 
 import com.example.taskmanagement.model.Task;
-import com.example.taskmanagement.repository.TaskRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
-class TaskServiceImplTest {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class TaskControllerIntegrationTest {
 
-    @Mock
-    private TaskRepository taskRepository;
+    @LocalServerPort
+    private int port;
 
-    @InjectMocks
-    private TaskServiceImpl taskService;
-
-    @BeforeEach
-    void setUp() {
-        MockitoAnnotations.openMocks(this);
-    }
+    @Autowired
+    private TestRestTemplate restTemplate;
 
     @Test
-    void createTask_ValidTask_ReturnsCreatedTask() {
-        // Arrange
-        Task taskToCreate = new Task("New Task", "Description", false);
-        when(taskRepository.save(any(Task.class))).thenReturn(taskToCreate);
-
-        // Act
-        Task createdTask = taskService.createTask(taskToCreate);
-
-        // Assert
+    void testCreateAndGetTask() {
+        // Create a new task
+        Task newTask = new Task("Test Task", "Test Description", false);
+        ResponseEntity<Task> createResponse = restTemplate.postForEntity(
+                "http://localhost:" + port + "/api/tasks", newTask, Task.class);
+        
+        assertEquals(HttpStatus.OK, createResponse.getStatusCode());
+        Task createdTask = createResponse.getBody();
         assertNotNull(createdTask);
-        assertEquals("New Task", createdTask.getTitle());
-        assertEquals("Description", createdTask.getDescription());
-        assertFalse(createdTask.isCompleted());
-        verify(taskRepository).save(taskToCreate);
+        assertNotNull(createdTask.getId());
+        assertEquals(newTask.getTitle(), createdTask.getTitle());
+        
+        // Get the created task
+        ResponseEntity<Task> getResponse = restTemplate.getForEntity(
+                "http://localhost:" + port + "/api/tasks/" + createdTask.getId(), Task.class);
+        
+        assertEquals(HttpStatus.OK, getResponse.getStatusCode());
+        Task retrievedTask = getResponse.getBody();
+        assertNotNull(retrievedTask);
+        assertEquals(createdTask.getId(), retrievedTask.getId());
+        assertEquals(createdTask.getTitle(), retrievedTask.getTitle());
     }
 
     @Test
-    void getAllTasks_ReturnsListOfTasks() {
-        // Arrange
-        List<Task> expectedTasks = Arrays.asList(
-            new Task("Task 1", "Description 1", false),
-            new Task("Task 2", "Description 2", true)
-        );
-        when(taskRepository.findAll()).thenReturn(expectedTasks);
-
-        // Act
-        List<Task> actualTasks = taskService.getAllTasks();
-
-        // Assert
-        assertEquals(expectedTasks.size(), actualTasks.size());
-        assertEquals(expectedTasks, actualTasks);
-        verify(taskRepository).findAll();
+    void testGetAllTasks() {
+        // Create a couple of tasks
+        Task task1 = new Task("Task 1", "Description 1", false);
+        Task task2 = new Task("Task 2", "Description 2", true);
+        
+        restTemplate.postForEntity("http://localhost:" + port + "/api/tasks", task1, Task.class);
+        restTemplate.postForEntity("http://localhost:" + port + "/api/tasks", task2, Task.class);
+        
+        // Get all tasks
+        ResponseEntity<List> response = restTemplate.getForEntity(
+                "http://localhost:" + port + "/api/tasks", List.class);
+        
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        List<Task> tasks = response.getBody();
+        assertNotNull(tasks);
+        assertTrue(tasks.size() >= 2);
     }
 
     @Test
-    void getTaskById_ExistingId_ReturnsTask() {
-        // Arrange
-        Long taskId = 1L;
-        Task expectedTask = new Task("Task 1", "Description", false);
-        expectedTask.setId(taskId);
-        when(taskRepository.findById(taskId)).thenReturn(Optional.of(expectedTask));
-
-        // Act
-        Optional<Task> actualTask = taskService.getTaskById(taskId);
-
-        // Assert
-        assertTrue(actualTask.isPresent());
-        assertEquals(expectedTask, actualTask.get());
-        verify(taskRepository).findById(taskId);
+    void testUpdateTask() {
+        // Create a new task
+        Task newTask = new Task("Original Task", "Original Description", false);
+        ResponseEntity<Task> createResponse = restTemplate.postForEntity(
+                "http://localhost:" + port + "/api/tasks", newTask, Task.class);
+        Task createdTask = createResponse.getBody();
+        assertNotNull(createdTask);
+        
+        // Update the task
+        createdTask.setTitle("Updated Task");
+        createdTask.setCompleted(true);
+        restTemplate.put("http://localhost:" + port + "/api/tasks/" + createdTask.getId(), createdTask);
+        
+        // Get the updated task
+        ResponseEntity<Task> getResponse = restTemplate.getForEntity(
+                "http://localhost:" + port + "/api/tasks/" + createdTask.getId(), Task.class);
+        
+        assertEquals(HttpStatus.OK, getResponse.getStatusCode());
+        Task updatedTask = getResponse.getBody();
+        assertNotNull(updatedTask);
+        assertEquals("Updated Task", updatedTask.getTitle());
+        assertTrue(updatedTask.isCompleted());
     }
 
     @Test
-    void getTaskById_NonExistingId_ReturnsEmptyOptional() {
-        // Arrange
-        Long taskId = 1L;
-        when(taskRepository.findById(taskId)).thenReturn(Optional.empty());
-
-        // Act
-        Optional<Task> actualTask = taskService.getTaskById(taskId);
-
-        // Assert
-        assertFalse(actualTask.isPresent());
-        verify(taskRepository).findById(taskId);
-    }
-
-    @Test
-    void updateTask_ExistingTask_ReturnsUpdatedTask() {
-        // Arrange
-        Long taskId = 1L;
-        Task existingTask = new Task("Old Title", "Old Description", false);
-        existingTask.setId(taskId);
-
-        Task updatedTaskData = new Task("New Title", "New Description", true);
-
-        when(taskRepository.findById(taskId)).thenReturn(Optional.of(existingTask));
-        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        // Act
-        Task result = taskService.updateTask(taskId, updatedTaskData);
-
-        // Assert
-        assertNotNull(result);
-        assertEquals(taskId, result.getId());
-        assertEquals("New Title", result.getTitle());
-        assertEquals("New Description", result.getDescription());
-        assertTrue(result.isCompleted());
-
-        verify(taskRepository).findById(taskId);
-        verify(taskRepository).save(any(Task.class));
-    }
-
-    @Test
-    void updateTask_NonExistingTask_ReturnsNull() {
-        // Arrange
-        Long taskId = 1L;
-        Task updatedTaskData = new Task("New Title", "New Description", true);
-
-        when(taskRepository.findById(taskId)).thenReturn(Optional.empty());
-
-        // Act
-        Task result = taskService.updateTask(taskId, updatedTaskData);
-
-        // Assert
-        assertNull(result);
-
-        verify(taskRepository).findById(taskId);
-        verify(taskRepository, never()).save(any(Task.class));
-    }
-
-    @Test
-    void deleteTask_ExistingId_DeletesTask() {
-        // Arrange
-        Long taskId = 1L;
-
-        // Act
-        taskService.deleteTask(taskId);
-
-        // Assert
-        verify(taskRepository).deleteById(taskId);
+    void testDeleteTask() {
+        // Create a new task
+        Task newTask = new Task("Task to Delete", "This task will be deleted", false);
+        ResponseEntity<Task> createResponse = restTemplate.postForEntity(
+                "http://localhost:" + port + "/api/tasks", newTask, Task.class);
+        Task createdTask = createResponse.getBody();
+        assertNotNull(createdTask);
+        
+        // Delete the task
+        restTemplate.delete("http://localhost:" + port + "/api/tasks/" + createdTask.getId());
+        
+        // Try to get the deleted task
+        ResponseEntity<Task> getResponse = restTemplate.getForEntity(
+                "http://localhost:" + port + "/api/tasks/" + createdTask.getId(), Task.class);
+        
+        assertEquals(HttpStatus.NOT_FOUND, getResponse.getStatusCode());
     }
 }
