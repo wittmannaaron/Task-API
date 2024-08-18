@@ -57,8 +57,10 @@ src
 ## Building and Running the Application
 
 1. Ensure you have Java 17 and Maven installed on your system.
+   - To check Java version: `java -version`
+   - To check Maven version: `mvn -version`
 
-2. Clone the repository:
+2. Clone the repository (if you haven't already):
    ```
    git clone <repository-url>
    cd task-management-api
@@ -68,23 +70,34 @@ src
    ```
    mvn clean install
    ```
+   This command will compile the code, run tests, and package the application.
 
 4. Run the application:
    ```
    mvn spring-boot:run
    ```
+   The application will start and be available at `http://localhost:8080`.
 
-   The application will start on `http://localhost:8080`.
+5. Test the API:
+   - Use a tool like cURL, Postman, or your web browser to interact with the API.
+   - Example: To get all tasks, send a GET request to `http://localhost:8080/api/tasks`
 
-5. Access the H2 Console:
-   - URL: `http://localhost:8080/h2-console`
-   - JDBC URL: `jdbc:h2:mem:taskdb`
-   - Username: `sa`
-   - Password: (leave blank)
+6. Access the H2 Console (for database inspection):
+   - Open a web browser and go to: `http://localhost:8080/h2-console`
+   - Use these settings:
+     - JDBC URL: `jdbc:h2:mem:taskdb`
+     - Username: `sa`
+     - Password: (leave blank)
 
-6. API Documentation:
-   Once the application is running, you can view the API documentation at:
-   `http://localhost:8080/swagger-ui.html`
+7. View API Documentation:
+   - Once the application is running, open a web browser and go to:
+     `http://localhost:8080/swagger-ui.html`
+   - This will show you all available endpoints and allow you to test them directly from the browser.
+
+8. To stop the application:
+   - Press `Ctrl + C` in the terminal where the application is running.
+
+Note: This is a development setup using an in-memory H2 database. Data will be lost when the application is stopped. For a production environment, you would configure a persistent database.
 
 ## Testing
 
