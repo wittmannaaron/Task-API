@@ -21,8 +21,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public List<Task> getAllTasks() {
-        // TODO: Implement get all tasks logic
-        return null;
+        return taskRepository.findAll();
     }
 
     @Override
