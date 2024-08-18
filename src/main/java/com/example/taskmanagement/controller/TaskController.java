@@ -29,19 +29,23 @@ public class TaskController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Task> getTaskById(@PathVariable Long id) {
-        // TODO: Implement get task by id logic
-        return null;
+        Optional<Task> task = taskService.getTaskById(id);
+        return task.map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Task> updateTask(@PathVariable Long id, @RequestBody Task task) {
-        // TODO: Implement update task logic
-        return null;
+        Task updatedTask = taskService.updateTask(id, task);
+        if (updatedTask != null) {
+            return ResponseEntity.ok(updatedTask);
+        }
+        return ResponseEntity.notFound().build();
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
-        // TODO: Implement delete task logic
-        return null;
+        taskService.deleteTask(id);
+        return ResponseEntity.noContent().build();
     }
 }

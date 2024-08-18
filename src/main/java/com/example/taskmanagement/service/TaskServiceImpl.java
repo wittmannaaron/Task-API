@@ -26,18 +26,24 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public Optional<Task> getTaskById(Long id) {
-        // TODO: Implement get task by id logic
-        return Optional.empty();
+        return taskRepository.findById(id);
     }
 
     @Override
     public Task updateTask(Long id, Task task) {
-        // TODO: Implement update task logic
+        Optional<Task> existingTask = taskRepository.findById(id);
+        if (existingTask.isPresent()) {
+            Task updatedTask = existingTask.get();
+            updatedTask.setTitle(task.getTitle());
+            updatedTask.setDescription(task.getDescription());
+            updatedTask.setCompleted(task.isCompleted());
+            return taskRepository.save(updatedTask);
+        }
         return null;
     }
 
     @Override
     public void deleteTask(Long id) {
-        // TODO: Implement delete task logic
+        taskRepository.deleteById(id);
     }
 }
