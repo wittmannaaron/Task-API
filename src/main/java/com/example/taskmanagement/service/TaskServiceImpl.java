@@ -16,8 +16,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public Task createTask(Task task) {
-        // TODO: Implement create task logic
-        return null;
+        return taskRepository.save(task);
     }
 
     @Override
